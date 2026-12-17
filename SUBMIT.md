@@ -16,5 +16,5 @@ verdict registry grant programs and escrows can read. Includes an offline
 demo and logic tests.
 
 ## Links to attach
-- Repository: (isi setelah repo GitHub dibuat/dipublish atas persetujuan Tuan)
-- Demo: demo/index.html di repo yang sama
+- Repository: https://github.com/cyclone-crypto/milestone-verdict
+- Demo: https://cyclone-crypto.github.io/milestone-verdict/demo/
