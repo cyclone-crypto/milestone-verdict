@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milestone Verdict — GenLayer Builder Demo</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f7ff;color:#14213d;margin:0;padding:24px}
+main{max-width:860px;margin:auto}h1{font-size:34px;margin:0 0 6px}.sub{color:#475569;margin-bottom:20px}
+.card{background:#fff;border:1px solid #dbe4ff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #1e3a8a14}
+label{font-weight:700;display:block;margin:12px 0 6px}textarea,input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
+button{background:#2451e6;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer;margin-top:14px}
+.mark{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:800;font-size:13px}
+.MET{background:#dcfce7;color:#166534}.PARTIAL{background:#fef3c7;color:#92400e}.MISSING{background:#fee2e2;color:#991b1b}
+#verdict{font-size:26px;font-weight:900}.note{font-size:14px;color:#64748b}
+</style></head><body><main>
+<h1>⚖️ Milestone Verdict</h1>
+<p class="sub">Grant milestones judged by AI validators on GenLayer — promise in plain language, evidence judged on-chain, score computed deterministically.</p>
+<section class="card"><h2>1 · Promised deliverables (one per line, max 5)</h2>
+<textarea id="deliverables" rows="4">Publish a working demo website
+Release the source code repository
+Write user documentation with screenshots</textarea>
+<label>Evidence report</label>
+<textarea id="report" rows="4">Demo website is live and the source code repository is public. Documentation draft exists but screenshots are not added yet.</textarea>
+<button id="judge">Judge milestone (local simulation)</button>
+<p class="note">Local demo only: a keyword heuristic simulates the validator judgment so the flow runs offline. On GenLayer, validators fetch the evidence URL and judge with LLMs under the Equivalence Principle.</p></section>
+<section class="card" id="result" hidden><h2>2 · Verdict</h2><div id="verdict"></div><div id="score"></div><ul id="marks"></ul></section>
+</main><script>
+const stop=new Set("a an the and or of to with for is are be".split(" "));
+const words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)));
+document.getElementById("judge").onclick=()=>{
+ const ds=document.getElementById("deliverables").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,5);
+ const report=document.getElementById("report").value.toLowerCase(); const rw=words(report);
+ const marks=ds.map(d=>{const dw=[...words(d)];const hit=dw.filter(w=>rw.has(w)).length/dw.length;
+   if(/not|missing|pending|draft/.test(report)&&hit<0.75)return"PARTIAL";
+   return hit>=0.5?"MET":hit>=0.25?"PARTIAL":"MISSING";});
+ const score=Math.floor(marks.reduce((a,m)=>a+({MET:100,PARTIAL:50,MISSING:0}[m]),0)/marks.length);
+ const verdict=score>=80?"DELIVERED":score>=40?"PARTIAL":"MISSING";
+ document.getElementById("result").hidden=false;
+ document.getElementById("verdict").textContent=verdict;
+ document.getElementById("score").textContent="Score: "+score+"/100";
+ document.getElementById("marks").innerHTML=ds.map((d,i)=>`<li><span class="mark ${marks[i]}">${marks[i]}</span> ${d}</li>`).join("");
+};
+</script></body></html>
