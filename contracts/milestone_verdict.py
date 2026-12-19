@@ -208,13 +208,31 @@ The marks array must have exactly {len(deliverables)} entries."""
             leader = leader_result.calldata
             if not isinstance(leader, dict):
                 return False
-            # Independent re-judging: never trust the leader's marks alone.
-            own = leader_fn()
-            if leader.get("verdict") != own["verdict"]:
+            # Normalize the leader's marks and derive verdict/score from
+            # them. The registry stores the verdict derived from the marks,
+            # so the marks themselves are what must pass consensus — a
+            # leader whose verdict/score fields disagree with its own
+            # marks is rejected outright.
+            try:
+                leader_marks = _normalize_marks(
+                    leader.get("marks"), len(deliverables)
+                )
+            except Exception:
+                return False
+            leader_score = _score_from_marks(leader_marks)
+            leader_verdict = _verdict_from_score(leader_score)
+            if leader.get("verdict") != leader_verdict:
                 return False
             try:
-                leader_score = int(leader.get("score", -999))
+                claimed_score = int(leader.get("score", -999))
             except Exception:
+                return False
+            if claimed_score != leader_score:
+                return False
+            # Independent re-judging: compare the verdict and score
+            # derived from the leader's marks against our own result.
+            own = leader_fn()
+            if leader_verdict != own["verdict"]:
                 return False
             return abs(leader_score - own["score"]) <= SCORE_TOLERANCE
 

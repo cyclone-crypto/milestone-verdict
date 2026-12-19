@@ -63,4 +63,12 @@ for bad, n in ((["MET"], 2), (["DONE"], 1), ("MET", 1)):
     except ValueError:
         pass
 
+# Regression (steward feedback, 19 Dec 2026): the validator must derive
+# verdict/score from the leader's normalized marks, so a leader claiming
+# DELIVERED/100 while its marks say MISSING is caught by derivation.
+leader_marks = mv._normalize_marks(["MISSING", "MISSING"], 2)
+assert mv._score_from_marks(leader_marks) == 0
+assert mv._verdict_from_score(mv._score_from_marks(leader_marks)) == "MISSING"
+assert mv._verdict_from_score(mv._score_from_marks(leader_marks)) != "DELIVERED"
+
 print("ALL TESTS PASSED (scoring, verdict bands, parsing, mark validation)")
