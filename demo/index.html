@@ -27,6 +27,9 @@ const stop=new Set("a an the and or of to with for is are be".split(" "));
 const words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w)));
 document.getElementById("judge").onclick=()=>{
  const ds=document.getElementById("deliverables").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,5);
+ if(!ds.length){document.getElementById("result").hidden=false;
+  document.getElementById("verdict").textContent="Add at least one deliverable";
+  document.getElementById("score").textContent="";document.getElementById("marks").replaceChildren();return;}
  const report=document.getElementById("report").value.toLowerCase(); const rw=words(report);
  const marks=ds.map(d=>{const dw=[...words(d)];const hit=dw.filter(w=>rw.has(w)).length/dw.length;
    if(/not|missing|pending|draft/.test(report)&&hit<0.75)return"PARTIAL";
@@ -36,6 +39,9 @@ document.getElementById("judge").onclick=()=>{
  document.getElementById("result").hidden=false;
  document.getElementById("verdict").textContent=verdict;
  document.getElementById("score").textContent="Score: "+score+"/100";
- document.getElementById("marks").innerHTML=ds.map((d,i)=>`<li><span class="mark ${marks[i]}">${marks[i]}</span> ${d}</li>`).join("");
+ document.getElementById("marks").replaceChildren(...ds.map((d,i)=>{
+  const li=document.createElement("li"),s=document.createElement("span");
+  s.className="mark "+marks[i];s.textContent=marks[i];
+  li.append(s,document.createTextNode(" "+d));return li;}));
 };
 </script></body></html>

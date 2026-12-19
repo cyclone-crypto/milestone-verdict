@@ -71,4 +71,24 @@ assert mv._score_from_marks(leader_marks) == 0
 assert mv._verdict_from_score(mv._score_from_marks(leader_marks)) == "MISSING"
 assert mv._verdict_from_score(mv._score_from_marks(leader_marks)) != "DELIVERED"
 
+# Audit 19 Dec 2026: non-string deliverables must not be coerced.
+for bad in ('[123456789012]', '[null]', '[{"x": "publish the demo"}]', '[true]'):
+    try:
+        mv._parse_deliverables(bad)
+        raise AssertionError(f"should reject non-string deliverable: {bad}")
+    except ValueError:
+        pass
+# Evidence URL validation: whitespace/control or hostless URLs rejected,
+# so validators fetch exactly the resource recorded on-chain.
+assert mv._validate_evidence_url(" https://example.com/proof ") == \
+    "https://example.com/proof"
+for bad in ("https://exa mple.com/proof", "https://example.com/a b",
+            "javascript:alert(1)", "https:///proof", "https://localhost/x",
+            "ftp://example.com/x", "https://example.com/\x01"):
+    try:
+        mv._validate_evidence_url(bad)
+        raise AssertionError(f"should reject evidence url: {bad!r}")
+    except ValueError:
+        pass
+
 print("ALL TESTS PASSED (scoring, verdict bands, parsing, mark validation)")
