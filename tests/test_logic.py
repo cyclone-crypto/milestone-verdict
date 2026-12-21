@@ -91,4 +91,24 @@ for bad in ("https://exa mple.com/proof", "https://example.com/a b",
     except ValueError:
         pass
 
-print("ALL TESTS PASSED (scoring, verdict bands, parsing, mark validation)")
+# Regression (steward feedback, 21 Dec 2026): validators must agree with
+# the leader's mark at each deliverable index. [MET, MISSING] and
+# [MISSING, MET] both score 50 / PARTIAL, yet they are opposite
+# per-deliverable judgments and must NOT reach consensus.
+assert mv._score_from_marks(["MET", "MISSING"]) == 50
+assert mv._score_from_marks(["MISSING", "MET"]) == 50
+assert mv._verdict_from_score(50) == "PARTIAL"
+assert mv._marks_agree(["MET", "MISSING"], ["MISSING", "MET"], 2) is False
+assert mv._marks_agree(["MISSING", "MET"], ["MET", "MISSING"], 2) is False
+# Identical marks agree, including after the same normalization.
+assert mv._marks_agree(["MET", "MISSING"], ["MET", "MISSING"], 2) is True
+assert mv._marks_agree(["met", " missing "], ["MET", "MISSING"], 2) is True
+assert mv._marks_agree(["PARTIAL"], ["PARTIAL"], 1) is True
+# Any single-index difference, wrong length, or invalid mark disagrees.
+assert mv._marks_agree(["MET", "PARTIAL"], ["MET", "MISSING"], 2) is False
+assert mv._marks_agree(["MET"], ["MET", "MET"], 2) is False
+assert mv._marks_agree(["MET", "DONE"], ["MET", "DONE"], 2) is False
+assert mv._marks_agree(None, ["MET"], 1) is False
+
+print("ALL TESTS PASSED (scoring, verdict bands, parsing, mark validation, "
+      "per-index mark agreement)")

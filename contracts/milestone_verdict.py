@@ -5,8 +5,9 @@ A grantor registers a milestone as 1-5 plain-language deliverables.
 The grantee submits a public evidence URL plus a short report.
 GenLayer validators independently fetch the evidence and judge every
 deliverable MET / PARTIAL / MISSING with an LLM. Consensus is reached
-on the verdict and score (Equivalence Principle, custom validator that
-re-runs the whole judging), never on the model's exact wording.
+on the mark at every deliverable index (Equivalence Principle, custom
+validator that re-runs the whole judging and must reproduce the
+leader's marks position by position), never on the model's wording.
 The stored score is computed deterministically from the agreed mask:
 MET = 100, PARTIAL = 50, MISSING = 0.
 
@@ -27,7 +28,6 @@ MAX_TITLE_LEN = 80
 MAX_REPORT_LEN = 1200
 MAX_URL_LEN = 500
 MAX_EVIDENCE_CHARS = 6000
-SCORE_TOLERANCE = 25
 
 STATUS_OPEN = "OPEN"
 STATUS_JUDGED = "JUDGED"
@@ -114,6 +114,23 @@ def _normalize_marks(raw: typing.Any, expected: int) -> list:
             raise gl.vm.UserError("judge returned an invalid mark")
         marks.append(mark)
     return marks
+
+
+def _marks_agree(leader_marks: typing.Any, own_marks: typing.Any,
+                 expected: int) -> bool:
+    """True only if both mark lists agree at every deliverable index.
+
+    Comparing verdict/score alone is not enough: [MET, MISSING] and
+    [MISSING, MET] both score 50 / PARTIAL yet record opposite
+    per-deliverable judgments. Both sides go through the same
+    normalization before the position-by-position comparison.
+    """
+    try:
+        return _normalize_marks(leader_marks, expected) == _normalize_marks(
+            own_marks, expected
+        )
+    except Exception:
+        return False
 
 
 class MilestoneVerdict(gl.Contract):
@@ -252,12 +269,14 @@ The marks array must have exactly {len(deliverables)} entries."""
                 return False
             if claimed_score != leader_score:
                 return False
-            # Independent re-judging: compare the verdict and score
-            # derived from the leader's marks against our own result.
+            # Independent re-judging: our own marks must agree with the
+            # leader's mark at EACH deliverable index before anything is
+            # stored. Verdict/score agreement alone would accept
+            # [MET, MISSING] vs [MISSING, MET] (both PARTIAL/50) and
+            # permanently record the opposite per-deliverable judgments.
             own = leader_fn()
-            if leader_verdict != own["verdict"]:
-                return False
-            return abs(leader_score - own["score"]) <= SCORE_TOLERANCE
+            return _marks_agree(leader_marks, own.get("marks"),
+                                len(deliverables))
 
         agreed = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
         marks = _normalize_marks(agreed["marks"], len(deliverables))
